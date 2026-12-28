@@ -3,6 +3,16 @@ import { usd, pct, num, short, ago, yes, table } from './lib/format.js';
 export { API, KEY_URL, MemecoinApiError };
 export const USAGE = 'Usage: pumpfun-stream [launches|graduations|trades|recent] [--mint <mint>] [--limit 20] [--json]';
 
+const parseRecentLimit = (value) => {
+  if (value === undefined) return 20;
+  const isIntegerInput = typeof value === 'number'
+    ? Number.isInteger(value)
+    : typeof value === 'string' && /^\d+$/.test(value);
+  const limit = Number(value);
+  if (!isIntegerInput || !Number.isInteger(limit) || limit < 1 || limit > 300) throw new Error(USAGE);
+  return limit;
+};
+
 /** The stream's last events over plain HTTP. type: launches or graduations. */
 export const recent = ({ type = 'launches', limit = 20, ...o } = {}) => call('/v1/memecoin/stream/recent', { ...o, query: { type, limit } });
 
@@ -24,7 +34,11 @@ export const view = (d) => table(d.events || [], [['WHEN', (e) => ago(e.at)], ['
 
 export async function run(args) {
   const what = args._[0] || 'launches';
-  if (what === 'recent') { const data = await recent({ type: args.type || 'launches', limit: Number(args.limit) || 20 }); return { data, text: view(data) }; }
+  if (what === 'recent') {
+    const limit = parseRecentLimit(args.limit);
+    const data = await recent({ type: args.type || 'launches', limit });
+    return { data, text: view(data) };
+  }
   if (!globalThis.WebSocket) { console.error('No WebSocket in this Node (needs 22+): showing the latest events over HTTP instead.'); const data = await recent({ type: what === 'graduations' ? 'graduations' : 'launches' }); return { data, text: view(data) }; }
   // Settles when the socket errors or closes (the caller, e.g. cli.js, prints the message to stderr and exits non-zero).
   return new Promise((resolve, reject) => {
