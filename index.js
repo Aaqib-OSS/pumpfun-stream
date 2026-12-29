@@ -18,6 +18,7 @@ export const recent = ({ type = 'launches', limit = 20, ...o } = {}) => call('/v
 
 /** Live events over WebSocket (Node 22+, or pass your own WebSocket class). Returns the socket. onError/onClose get the socket's error and close events. */
 export function stream({ channel = 'launches', mint, onEvent, onError, onClose, key = process.env.MEMECOINAPI_KEY, WebSocketImpl = globalThis.WebSocket } = {}) {
+  if (mint !== undefined) addr(mint, 'mint');
   if (!key) throw new MemecoinApiError('No API key. Make one at ' + KEY_URL + ', then: export MEMECOINAPI_KEY=c2a_...', 401, 'missing_api_key');
   if (!WebSocketImpl) throw new Error('This Node has no WebSocket. Use Node 22+, pass WebSocketImpl (e.g. from the ws package), or use recent().');
   const ws = new WebSocketImpl(API.replace(/^http/, 'ws') + '/v1/memecoin/stream?key=' + encodeURIComponent(key));
@@ -33,6 +34,7 @@ export const line = (e) => [new Date(e.at || Date.now()).toLocaleTimeString(), e
 export const view = (d) => table(d.events || [], [['WHEN', (e) => ago(e.at)], ['TYPE', (e) => e.type], ['TICKER', (e) => e.symbol], ['DEV BUY', (e) => e.creator_bought_sol == null ? '-' : num(e.creator_bought_sol) + ' SOL'], ['MINT', (e) => e.mint]]);
 
 export async function run(args) {
+  if (args.mint !== undefined) addr(args.mint, 'mint');
   const what = args._[0] || 'launches';
   if (what === 'recent') {
     const limit = parseRecentLimit(args.limit);
