@@ -31,3 +31,14 @@ test('stream passes WebSocket error and close events to onError and onClose', ()
   assert.equal(closes[0].code, 1008);
   assert.equal(closes[0].reason, 'invalid key');
 });
+
+test('stream validates mint before constructing a WebSocket (#4)', () => {
+  let built = 0;
+  class CountingWS { constructor() { built++; } }
+  for (const mint of ['not-a-mint', '', '   ', true])
+    assert.throws(() => stream({ channel: 'trades', mint, key: 'k', WebSocketImpl: CountingWS }), (e) => e.code === 'bad_address');
+  assert.equal(built, 0);
+  const ws = stream({ channel: 'trades', mint: '8o9YbJHdhhpJgyPoWDRZBqvJkKCiKZYuVkW6Qpccpump', key: 'k', WebSocketImpl: CountingWS });
+  assert.ok(ws instanceof CountingWS);
+  assert.equal(built, 1);
+});
