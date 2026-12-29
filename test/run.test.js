@@ -54,3 +54,17 @@ test('an API error comes through with its message', async () => {
   await assert.rejects(run(cases[0].args), /Out of credit/);
   globalThis.fetch = f;
 });
+
+test('run validates mint before WebSocket or HTTP fallback (#4)', async () => {
+  const savedWS = globalThis.WebSocket;
+  try {
+    delete globalThis.WebSocket;
+    calls = [];
+    await assert.rejects(run({ _: ['trades'], mint: 'not-a-mint' }), (e) => e.code === 'bad_address');
+    assert.equal(calls.length, 0);
+    globalThis.WebSocket = class { constructor() { throw new Error('socket should not be constructed'); } };
+    calls = [];
+    await assert.rejects(run({ _: ['trades'], mint: '' }), (e) => e.code === 'bad_address');
+    assert.equal(calls.length, 0);
+  } finally { if (savedWS === undefined) delete globalThis.WebSocket; else globalThis.WebSocket = savedWS; }
+});
