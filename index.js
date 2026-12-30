@@ -36,6 +36,7 @@ export const view = (d) => table(d.events || [], [['WHEN', (e) => ago(e.at)], ['
 export async function run(args) {
   if (args.mint !== undefined) addr(args.mint, 'mint');
   const what = args._[0] || 'launches';
+  if (!['launches', 'graduations', 'trades', 'recent'].includes(what)) throw new Error('Unknown mode: ' + what + '. ' + USAGE);
   if (what === 'recent') {
     const limit = parseRecentLimit(args.limit);
     const data = await recent({ type: args.type || 'launches', limit });
